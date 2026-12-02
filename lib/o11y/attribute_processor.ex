@@ -116,11 +116,11 @@ defmodule O11y.AttributeProcessor do
   defp process_attribute_list(attributes, opts) do
     Enum.map(attributes, fn
       {k, v} when is_struct(v) or is_map(v) ->
-        process(v, Keyword.put(opts, :prefix, k))
+        process(v, nest_prefix(opts, k))
 
       {k, v} when is_list(v) ->
         if attribute_list?(v) do
-          process_attribute_list(v, Keyword.put(opts, :prefix, k))
+          process_attribute_list(v, nest_prefix(opts, k))
         else
           process({k, v}, opts)
         end
@@ -130,5 +130,9 @@ defmodule O11y.AttributeProcessor do
     end)
     |> List.flatten()
     |> Enum.reject(&is_nil/1)
+  end
+
+  defp nest_prefix(opts, key) do
+    Keyword.put(opts, :prefix, prefix(key, Keyword.get(opts, :prefix)))
   end
 end

@@ -313,7 +313,7 @@ defmodule O11yTest do
       assert span.attributes == %{"app.id" => 123, "app.app_id" => 456}
     end
 
-    test "does not infinitely nest map attributes" do
+    test "keeps the outer prefix of nested map attributes" do
       Tracer.with_span "login" do
         O11y.set_attribute(:record, %{
           id: 123,
@@ -330,18 +330,18 @@ defmodule O11yTest do
       span = assert_span("login")
 
       expected = %{
-        "color.blue" => 0,
-        "color.green" => 0,
-        "color.red" => 255,
-        "knobs.volume" => 75,
         "record.id" => 123,
-        "settings.tz" => "PST"
+        "record.settings.knobs.color.blue" => 0,
+        "record.settings.knobs.color.green" => 0,
+        "record.settings.knobs.color.red" => 255,
+        "record.settings.knobs.volume" => 75,
+        "record.settings.tz" => "PST"
       }
 
       assert span.attributes == expected
     end
 
-    test "does not infinitely nest struct attributes" do
+    test "keeps the outer prefix of nested struct attributes" do
       Tracer.with_span "login" do
         O11y.set_attribute(:record, %Nested{
           id: 123,
@@ -358,18 +358,18 @@ defmodule O11yTest do
       span = assert_span("login")
 
       expected = %{
-        "color.blue" => 0,
-        "color.green" => 0,
-        "color.red" => 255,
-        "knobs.volume" => 75,
         "record.id" => 123,
-        "settings.tz" => "PST"
+        "record.settings.knobs.color.blue" => 0,
+        "record.settings.knobs.color.green" => 0,
+        "record.settings.knobs.color.red" => 255,
+        "record.settings.knobs.volume" => 75,
+        "record.settings.tz" => "PST"
       }
 
       assert span.attributes == expected
     end
 
-    test "does not infinitely nest keyword attributes" do
+    test "keeps the outer prefix of nested keyword attributes" do
       Tracer.with_span "login" do
         O11y.set_attribute(:record,
           id: 123,
@@ -386,12 +386,12 @@ defmodule O11yTest do
       span = assert_span("login")
 
       expected = %{
-        "color.blue" => 0,
-        "color.green" => 0,
-        "color.red" => 255,
-        "knobs.volume" => 75,
         "record.id" => 123,
-        "settings.tz" => "PST"
+        "record.settings.knobs.color.blue" => 0,
+        "record.settings.knobs.color.green" => 0,
+        "record.settings.knobs.color.red" => 255,
+        "record.settings.knobs.volume" => 75,
+        "record.settings.tz" => "PST"
       }
 
       assert span.attributes == expected
@@ -424,6 +424,47 @@ defmodule O11yTest do
   end
 
   describe "set_attributes" do
+    test "keeps the prefix on date, time and decimal values" do
+      Tracer.with_span "login" do
+        O11y.set_attributes(
+          %{
+            count: 1,
+            period: ~D[2026-12-01],
+            at: ~U[2026-12-01 10:00:00Z],
+            starts: ~N[2026-12-01 10:00:00],
+            opens: ~T[10:00:00],
+            amount: Decimal.new("1.50")
+          },
+          prefix: "app.credits"
+        )
+      end
+
+      span = assert_span("login")
+
+      assert span.attributes == %{
+               "app.credits.amount" => "1.50",
+               "app.credits.at" => "2026-12-01 10:00:00Z",
+               "app.credits.count" => 1,
+               "app.credits.opens" => "10:00:00",
+               "app.credits.period" => "2026-12-01",
+               "app.credits.starts" => "2026-12-01 10:00:00"
+             }
+    end
+
+    test "keeps the prefix on a nested map with integer keys" do
+      Tracer.with_span "login" do
+        O11y.set_attributes(%{count: 2, percentiles: %{50 => 10, 100 => 20}}, prefix: "app.stats")
+      end
+
+      span = assert_span("login")
+
+      assert span.attributes == %{
+               "app.stats.count" => 2,
+               "app.stats.percentiles.50" => 10,
+               "app.stats.percentiles.100" => 20
+             }
+    end
+
     test "attributes are returned unchanged" do
       assert O11y.set_attributes(%{id: 123, name: "Alice"}) == %{id: 123, name: "Alice"}
     end
@@ -645,7 +686,7 @@ defmodule O11yTest do
              }
     end
 
-    test "does not infinitely nest map attributes" do
+    test "keeps the outer prefix of nested map attributes" do
       Tracer.with_span "login" do
         O11y.set_attributes(
           record: %{
@@ -664,18 +705,18 @@ defmodule O11yTest do
       span = assert_span("login")
 
       expected = %{
-        "color.blue" => 0,
-        "color.green" => 0,
-        "color.red" => 255,
-        "knobs.volume" => 75,
         "record.id" => 123,
-        "settings.tz" => "PST"
+        "record.settings.knobs.color.blue" => 0,
+        "record.settings.knobs.color.green" => 0,
+        "record.settings.knobs.color.red" => 255,
+        "record.settings.knobs.volume" => 75,
+        "record.settings.tz" => "PST"
       }
 
       assert span.attributes == expected
     end
 
-    test "does not infinitely nest struct attributes" do
+    test "keeps the outer prefix of nested struct attributes" do
       Tracer.with_span "login" do
         O11y.set_attributes(
           record: %Nested{
@@ -694,18 +735,18 @@ defmodule O11yTest do
       span = assert_span("login")
 
       expected = %{
-        "color.blue" => 0,
-        "color.green" => 0,
-        "color.red" => 255,
-        "knobs.volume" => 75,
         "record.id" => 123,
-        "settings.tz" => "PST"
+        "record.settings.knobs.color.blue" => 0,
+        "record.settings.knobs.color.green" => 0,
+        "record.settings.knobs.color.red" => 255,
+        "record.settings.knobs.volume" => 75,
+        "record.settings.tz" => "PST"
       }
 
       assert span.attributes == expected
     end
 
-    test "does not infinitely nest keyword attributes" do
+    test "keeps the outer prefix of nested keyword attributes" do
       Tracer.with_span "login" do
         O11y.set_attributes(
           record: [
@@ -724,12 +765,12 @@ defmodule O11yTest do
       span = assert_span("login")
 
       expected = %{
-        "color.blue" => 0,
-        "color.green" => 0,
-        "color.red" => 255,
-        "knobs.volume" => 75,
         "record.id" => 123,
-        "settings.tz" => "PST"
+        "record.settings.knobs.color.blue" => 0,
+        "record.settings.knobs.color.green" => 0,
+        "record.settings.knobs.color.red" => 255,
+        "record.settings.knobs.volume" => 75,
+        "record.settings.tz" => "PST"
       }
 
       assert span.attributes == expected

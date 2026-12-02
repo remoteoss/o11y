@@ -1,5 +1,11 @@
 # O11y
 
+## Unreleased
+
+- Keeps the outer prefix for nested maps, structs and keyword lists. `O11y.set_attributes(%{stats: %{p50: 1}}, prefix: "app")` now sets `app.stats.p50`, not `stats.p50`.
+- Because of this, `Date`, `Time`, `NaiveDateTime`, `DateTime` and `Decimal` values under a prefix keep it. `O11y.set_attributes(%{at: ~D[2026-12-01]}, prefix: "app")` now sets `app.at`, not `at`.
+- ⚠️ This renames attributes for nested values and for these types when a prefix is set. Update queries, boards and alerts that use the old names. ⚠️
+
 ## v0.3.0
 
 - Adds an [Igniter](https://hex.pm/packages/igniter) installer (`mix igniter.install o11y`) that sets up OpenTelemetry packages, configuration, and a `Tracer` module for your project.
